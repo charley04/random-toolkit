@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>随机信息生成器</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --bg:#f6f9fc;
+    --surface:#ffffff;
+    --ink:#0a2540;
+    --ink-2:#3c4257;
+    --muted:#697386;
+    --line:#e3e8ee;
+    --line-2:#c9d3df;
+    --brand:#635bff;
+    --brand-deep:#5249e6;
+    --brand-soft:#f1f0ff;
+    --ok:#0e9f6e;
+    --warn:#e8a33d;
+    --bad:#e02424;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(10,37,64,.05),0 10px 30px -18px rgba(10,37,64,.28);
+  }
+
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding:38px 24px 90px;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(880px 480px at 10% -12%,rgba(99,91,255,.15),transparent 62%),
+      radial-gradient(680px 420px at 94% -4%,rgba(0,196,255,.13),transparent 58%),
+      radial-gradient(600px 500px at 50% 118%,rgba(99,91,255,.06),transparent 60%);
+  }
+
+  .app{max-width:1080px;margin:0 auto}
+
+  /* ---------- 头部 ---------- */
+  header{margin-bottom:26px}
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    font-size:13px;font-weight:600;letter-spacing:.08em;
+    color:var(--brand);text-transform:uppercase;
+  }
+  .brand i{
+    width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--brand),#00c4ff);
+    box-shadow:0 6px 14px -6px rgba(99,91,255,.85);
+    color:#fff;font-style:normal;font-size:12px;font-weight:700;
+  }
+  h1{
+    margin-top:14px;font-size:30px;line-height:1.2;letter-spacing:-.025em;font-weight:700;
+  }
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,var(--brand),#0091ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{margin-top:9px;font-size:14px;color:var(--muted);line-height:1.65;max-width:640px}
+
+  /* ---------- 分段控件 ---------- */
+  .tabs{
+    display:inline-flex;gap:3px;padding:4px;margin:24px 0 18px;
+    background:rgba(255,255,255,.72);
+    border:1px solid var(--line);
+    border-radius:999px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 1px 2px rgba(10,37,64,.04);
+  }
+  .tabs button{
+    display:flex;align-items:center;gap:7px;
+    padding:9px 18px;border:0;border-radius:999px;cursor:pointer;
+    background:transparent;color:var(--muted);
+    font-family:inherit;font-size:13.5px;font-weight:600;
+    transition:color .16s,background .16s,box-shadow .16s;
+  }
+  .tabs button .num{
+    font-family:var(--mono);font-size:10.5px;font-weight:600;
+    color:#a3acb9;letter-spacing:.02em;transition:color .16s;
+  }
+  .tabs button:hover{color:var(--ink-2)}
+  .tabs button.active{
+    background:#fff;color:var(--brand);
+    box-shadow:0 2px 6px rgba(10,37,64,.09),0 0 0 1px rgba(99,91,255,.14);
+  }
+  .tabs button.active .num{color:var(--brand)}
+
+  /* ---------- 卡片 / 布局 ---------- */
+  .panel{display:none}
+  .panel.active{display:block;animation:rise .28s cubic-bezier(.22,.8,.3,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:22px;
+  }
+
+  .grid{display:grid;grid-template-columns:322px minmax(0,1fr);gap:22px;align-items:start}
+
+  /* ---------- 表单 ---------- */
+  .field{margin-bottom:18px}
+  .field:last-of-type{margin-bottom:0}
+  .field > label{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:12px;font-weight:600;letter-spacing:.04em;
+    color:var(--muted);text-transform:uppercase;margin-bottom:9px;
+  }
+  .field > label b{
+    font-family:var(--mono);font-size:13px;font-weight:600;
+    color:var(--brand);letter-spacing:0;text-transform:none;
+    background:var(--brand-soft);padding:2px 8px;border-radius:6px;
+  }
+
+  select,input[type="number"],input[type="text"]{
+    width:100%;padding:9px 11px;
+    border:1px solid var(--line-2);border-radius:9px;
+    background:#fff;color:var(--ink);
+    font-family:inherit;font-size:13.5px;
+    transition:border-color .15s,box-shadow .15s;
+    -webkit-appearance:none;appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23697386' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 11px center;
+    padding-right:30px;cursor:pointer;
+  }
+  select:focus,input:focus{
+    outline:none;border-color:var(--brand);
+    box-shadow:0 0 0 3px rgba(99,91,255,.14);
+  }
+
+  .row-2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+  .row-2 span{font-size:12px;color:#a3acb9;text-align:center}
+
+  /* 开关 */
+  .switches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sw{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;cursor:pointer;font-size:13px;color:var(--ink-2);
+    transition:border-color .15s,background .15s;user-select:none;
+  }
+  .sw:hover{border-color:var(--line-2)}
+  .sw:has(input:checked){border-color:rgba(99,91,255,.35);background:var(--brand-soft);color:var(--brand-deep)}
+  .sw input{
+    width:15px;height:15px;accent-color:var(--brand);cursor:pointer;flex:none;
+  }
+  .sw.full{grid-column:1 / -1}
+
+  /* 滑块 */
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:6px;border-radius:99px;
+    background:linear-gradient(to right,var(--brand) 0%,var(--brand) var(--fill,20%),#e6ebf2 var(--fill,20%),#e6ebf2 100%);
+    cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:18px;height:18px;border-radius:50%;
+    background:#fff;border:2px solid var(--brand);
+    box-shadow:0 2px 6px rgba(10,37,64,.2);
+    cursor:grab;transition:transform .12s;
+  }
+  input[type="range"]::-webkit-slider-thumb:active{transform:scale(1.12);cursor:grabbing}
+
+  .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chips button{
+    padding:5px 11px;border:1px solid var(--line);border-radius:7px;
+    background:#fff;color:var(--muted);cursor:pointer;
+    font-family:var(--mono);font-size:12px;font-weight:600;
+    transition:.15s;
+  }
+  .chips button:hover{border-color:var(--line-2);color:var(--ink)}
+  .chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+
+  .btn-primary{
+    width:100%;margin-top:20px;padding:12px 16px;
+    border:0;border-radius:10px;cursor:pointer;
+    background:var(--brand);color:#fff;
+    font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.01em;
+    box-shadow:0 8px 20px -10px rgba(99,91,255,.9);
+    transition:background .15s,transform .12s,box-shadow .15s;
+  }
+  .btn-primary:hover{background:var(--brand-deep);transform:translateY(-1px);box-shadow:0 12px 24px -10px rgba(99,91,255,.95)}
+  .btn-primary:active{transform:translateY(0)}
+
+  /* ---------- 结果区 ---------- */
+  .result-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;margin-bottom:14px;
+  }
+  .result-title{
+    font-size:12px;font-weight:600;letter-spacing:.06em;
+    color:var(--muted);text-transform:uppercase;
+    display:flex;align-items:center;gap:8px;
+  }
+  .result-title .count{
+    font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0;
+    color:var(--brand);background:var(--brand-soft);
+    padding:2px 7px;border-radius:5px;text-transform:none;
+  }
+  .btn-ghost{
+    padding:6px 12px;border:1px solid var(--line-2);border-radius:8px;
+    background:#fff;color:var(--ink-2);cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:600;
+    transition:.15s;white-space:nowrap;
+  }
+  .btn-ghost:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+  .btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+
+  .list{display:flex;flex-direction:column;gap:8px;min-height:326px;max-height:430px;overflow-y:auto;padding-right:2px}
+  .list::-webkit-scrollbar{width:7px}
+  .list::-webkit-scrollbar-thumb{background:#d6dde6;border-radius:99px}
+  .list::-webkit-scrollbar-track{background:transparent}
+
+  .row{
+    display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;
+    gap:10px;align-items:center;
+    padding:10px 12px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s;
+    animation:pop .24s ease both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .row:hover{border-color:rgba(99,91,255,.45);background:#fdfdff;box-shadow:0 6px 16px -12px rgba(10,37,64,.4)}
+  .row .idx{
+    font-family:var(--mono);font-size:11px;font-weight:600;color:#b3bcc7;
+  }
+  .row .val{
+    font-family:var(--mono);font-size:14.5px;font-weight:500;
+    letter-spacing:.01em;color:var(--ink);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .row .meta{
+    font-size:11.5px;color:var(--muted);white-space:nowrap;
+    display:flex;align-items:center;gap:6px;
+  }
+  .row .meta .dot{
+    width:5px;height:5px;border-radius:50%;background:var(--ok);flex:none;
+  }
+  .row .cp{
+    border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;
+    font-family:inherit;font-size:11.5px;font-weight:600;
+    padding:3px 8px;border-radius:6px;transition:.15s;
+  }
+  .row:hover .cp{color:var(--brand);background:var(--brand-soft);border-color:rgba(99,91,255,.2)}
+
+  .empty{
+    border:1px dashed var(--line-2);border-radius:12px;
+    padding:44px 20px;text-align:center;color:#a3acb9;font-size:13.5px;
+    line-height:1.7;flex:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .empty b{display:block;color:var(--muted);font-weight:600;margin-bottom:4px;font-size:14px}
+
+  /* ---------- 强度 ---------- */
+  .strength{margin-bottom:14px}
+  .bar{display:flex;gap:4px;height:6px;margin-bottom:9px}
+  .bar i{flex:1;border-radius:99px;background:#e6ebf2;transition:background .25s}
+  .strength-meta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--muted);
+  }
+  .strength-meta strong{font-weight:700;font-size:12.5px;letter-spacing:.02em}
+  .strength-meta .bits{font-family:var(--mono);font-size:11.5px;color:#8a94a6}
+
+  /* ---------- 提示条 ---------- */
+  .note{
+    display:flex;gap:9px;align-items:flex-start;
+    margin-top:16px;padding:11px 13px;
+    background:#fbfcfe;border:1px solid var(--line);border-radius:10px;
+    font-size:12px;line-height:1.65;color:var(--muted);
+  }
+  .note svg{flex:none;margin-top:1.5px;opacity:.6}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);
+    background:rgba(10,37,64,.94);color:#fff;
+    padding:10px 20px;border-radius:10px;
+    font-size:13px;font-weight:500;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    box-shadow:0 14px 34px -14px rgba(10,37,64,.7);
+    backdrop-filter:blur(8px);z-index:99;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:860px){
+    body{padding:24px 14px 70px}
+    h1{font-size:24px}
+    .grid{grid-template-columns:1fr;gap:16px}
+    .tabs{width:100%;overflow-x:auto;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tabs button{flex:1;justify-content:center;padding:9px 10px;white-space:nowrap}
+    .row{grid-template-columns:24px minmax(0,1fr) auto}
+    .row .meta{grid-column:2;font-size:11px}
+    .list{max-height:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="brand"><i>◈</i>Local Toolkit</div>
+    <h1>随机信息<em>生成器</em></h1>
+    <p class="sub">身份证号 · 统一社会信用代码 · 高强度密码。全部在本机浏览器内用密码学随机数生成，不联网、不上传、无第三方依赖。</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="id" class="active" role="tab"><span class="num">01</span>身份证号</button>
+    <button data-tab="uscc" role="tab"><span class="num">02</span>信用代码</button>
+    <button data-tab="pwd" role="tab"><span class="num">03</span>随机密码</button>
+  </nav>
+
+  <!-- ================= 01 身份证 ================= -->
+  <section class="panel active" id="panel-id">
+    <div class="card">
+      <div class="grid">
+        <aside>
+          <div class="field">
+            <label>归属地区</label>
+            <select id="idRegion"></select>
+          </div>
+
+          <div class="field">
+            <label>出生年份区间</label>
+            <div class="row-2">
+              <input type="number" id="idYearFrom" value="1960" min="1900" max="2025">
+              <span>—</span>
+              <input type="number" id="idYearTo" value="2006" min="1900" max="2025">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>性别</label>
+            <select id="idGender">
+              <option value="any">随机</option>
+              <option value="male">男</option>
+              <option value="female">女</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>生成数量</label>
+            <select id="idCount">
+              <option>1</option><option>5</option><option>10</option><option>20</option>
+            </select>
+          </div>
+
+          <button class="btn-primary" id="idGen">生成身份证号</button>
+
+          <div class="note">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="#697386" stroke-width="1.4"/><path d="M8 4.6v4.2M8 11.1v.9" stroke="#697386" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>按 GB 11643 规则生成，含 ISO 7064 MOD 11-2 校验位。号码不对应真实公民，仅供开发测试、表单联调使用。</span>
+          </div>
+        </aside>
+
+        <div>
+          <div class="result-head">
+            <div class="result-title">生成结果 <span class="count" id="idCountTag">0</span></div>
+            <button class="btn-ghost" id="idCopyAll" disabled>复制全部</button>
+          </div>
+          <div class="list" id="idList">
+            <div class="empty"><b>还没有生成</b>点击左侧按钮，一次最多 20 条</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 统一社会信用代码 ================= -->
+  <section class="panel" id="panel-uscc">
+    <div class="card">
+      <div class="grid">
+        <aside>
+          <div class="field">
+            <label>登记管理部门</label>
+            <select id="usccType">
+              <option value="91">91 · 企业</option>
+              <option value="92">92 · 个体工商户</option>
+              <option value="93">93 · 农民专业合作社</option>
+              <option value="11">11 · 机关</option>
+              <option value="12">12 · 事业单位</option>
+              <option value="13">13 · 群团组织</option>
+              <option value="51">51 · 社会团体</option>
+              <option value="52">52 · 民办非企业单位</option>
+              <option value="53">53 · 基金会</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>登记机关行政区划</label>
+            <select id="usccRegion"></select>
+          </div>
+
+          <div class="field">
+            <label>生成数量</label>
+            <select id="usccCount">
+              <option>1</option><option>5</option><option>10</option><option>20</option>
+            </select>
+          </div>
+
+          <button class="btn-primary" id="usccGen">生成信用代码</button>
+
+          <div class="note">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="#697386" stroke-width="1.4"/><path d="M8 4.6v4.2M8 11.1v.9" stroke="#697386" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>按 GB 32100-2015 生成，字符集排除 I O S V Z，第 18 位为 MOD 31-3 校验码。用于系统对接测试。</span>
+          </div>
+        </aside>
+
+        <div>
+          <div class="result-head">
+            <div class="result-title">生成结果 <span class="count" id="usccCountTag">0</span></div>
+            <button class="btn-ghost" id="usccCopyAll" disabled>复制全部</button>
+          </div>
+          <div class="list" id="usccList">
+            <div class="empty"><b>还没有生成</b>点击左侧按钮，一次最多 20 条</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 密码 ================= -->
+  <section class="panel" id="panel-pwd">
+    <div class="card">
+      <div class="grid">
+        <aside>
+          <div class="field">
+            <label>长度 <b id="pwdLenOut">16</b></label>
+            <input type="range" id="pwdLen" min="4" max="64" value="16">
+            <div class="chips" id="pwdLenChips">
+              <button data-len="8">8</button>
+              <button data-len="12">12</button>
+              <button data-len="16" class="on">16</button>
+              <button data-len="24">24</button>
+              <button data-len="32">32</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>字符集</label>
+            <div class="switches">
+              <label class="sw"><input type="checkbox" id="cUpper" checked><span>A–Z</span></label>
+              <label class="sw"><input type="checkbox" id="cLower" checked><span>a–z</span></label>
+              <label class="sw"><input type="checkbox" id="cDigit" checked><span>0–9</span></label>
+              <label class="sw"><input type="checkbox" id="cSymbol" checked><span>!@#$ 符号</span></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>规则</label>
+            <div class="switches">
+              <label class="sw full"><input type="checkbox" id="cEach" checked><span>每类字符至少出现一个</span></label>
+              <label class="sw full"><input type="checkbox" id="cNoAmb"><span>排除易混淆字符 0 O o I l 1 |</span></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>生成数量</label>
+            <select id="pwdCount">
+              <option>1</option><option>5</option><option>10</option><option>20</option>
+            </select>
+          </div>
+
+          <button class="btn-primary" id="pwdGen">生成密码</button>
+        </aside>
+
+        <div>
+          <div class="strength">
+            <div class="bar" id="pwdBar"><i></i><i></i><i></i><i></i></div>
+            <div class="strength-meta">
+              <strong id="pwdLevel">—</strong>
+              <span class="bits" id="pwdBits">—</span>
+            </div>
+          </div>
+
+          <div class="result-head">
+            <div class="result-title">生成结果 <span class="count" id="pwdCountTag">0</span></div>
+            <button class="btn-ghost" id="pwdCopyAll" disabled>复制全部</button>
+          </div>
+          <div class="list" id="pwdList">
+            <div class="empty"><b>还没有生成</b>调整长度与字符集后点击生成</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     基础工具：密码学随机
+     ============================================================ */
+  const $ = s => document.querySelector(s);
+
+  // 无模偏差的均匀随机整数 [0, n)
+  const rndBuf = new Uint32Array(1);
+  function randInt(n){
+    if (n <= 1) return 0;
+    const limit = Math.floor(4294967296 / n) * n;
+    let v;
+    do { crypto.getRandomValues(rndBuf); v = rndBuf[0]; } while (v >= limit);
+    return v % n;
+  }
+  const pick = arr => arr[randInt(arr.length)];
+  const pad2 = n => String(n).padStart(2, "0");
+
+  function shuffle(a){
+    for (let i = a.length - 1; i > 0; i--){
+      const j = randInt(i + 1);
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* 复制（file:// 下 clipboard API 不可用时降级 execCommand） */
+  async function copyText(text){
+    try {
+      if (navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 继续降级 */ }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  let toastTimer;
+  function toast(msg){
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1700);
+  }
+
+  /* ============================================================
+     行政区划码表（县级）
+     ============================================================ */
+  const REGIONS = [
+    ["110101","北京 · 东城区"], ["110102","北京 · 西城区"], ["110105","北京 · 朝阳区"],
+    ["110108","北京 · 海淀区"], ["120101","天津 · 和平区"], ["130100","石家庄"],
+    ["140100","太原"], ["150100","呼和浩特"], ["210100","沈阳"], ["220100","长春"],
+    ["230100","哈尔滨"], ["310101","上海 · 黄浦区"], ["310104","上海 · 徐汇区"],
+    ["310115","上海 · 浦东新区"], ["320100","南京"], ["320500","苏州"],
+    ["330100","杭州"], ["330106","杭州 · 西湖区"], ["340100","合肥"],
+    ["350100","福州"], ["350200","厦门"], ["360100","南昌"], ["370100","济南"],
+    ["370200","青岛"], ["410100","郑州"], ["420100","武汉"], ["420111","武汉 · 洪山区"],
+    ["430100","长沙"], ["440100","广州"], ["440106","广州 · 天河区"],
+    ["440300","深圳"], ["440305","深圳 · 南山区"], ["450100","南宁"],
+    ["460100","海口"], ["500103","重庆 · 渝中区"], ["510100","成都"],
+    ["510107","成都 · 武侯区"], ["520100","贵阳"], ["530100","昆明"],
+    ["540100","拉萨"], ["610100","西安"], ["610113","西安 · 雁塔区"],
+    ["620100","兰州"], ["630100","西宁"], ["640100","银川"], ["650100","乌鲁木齐"]
+  ];
+
+  function fillRegionSelect(sel, withRandom){
+    const frag = document.createDocumentFragment();
+    if (withRandom){
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "随机（从常用地区中抽取）";
+      frag.appendChild(o);
+    }
+    REGIONS.forEach(([code, name]) => {
+      const o = document.createElement("option");
+      o.value = code;
+      o.textContent = code + "　" + name;
+      frag.appendChild(o);
+    });
+    sel.appendChild(frag);
+  }
+  fillRegionSelect($("#idRegion"), true);
+  fillRegionSelect($("#usccRegion"), true);
+
+  /* ============================================================
+     01 身份证号  GB 11643 / ISO 7064 MOD 11-2
+     ============================================================ */
+  const ID_W = [7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
+  const ID_C = ["1","0","X","9","8","7","6","5","4","3","2"];
+
+  function idCheckCode(first17){
+    let sum = 0;
+    for (let i = 0; i < 17; i++) sum += (first17.charCodeAt(i) - 48) * ID_W[i];
+    return ID_C[sum % 11];
+  }
+  function idVerify(id){
+    if (!/^\d{17}[\dXx]$/.test(id)) return false;
+    return idCheckCode(id.slice(0, 17)).toUpperCase() === id.charAt(17).toUpperCase();
+  }
+
+  function genID(regionCode, yFrom, yTo, gender){
+    const area = regionCode || pick(REGIONS)[0];
+    const year = yFrom + randInt(yTo - yFrom + 1);
+    const month = 1 + randInt(12);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const day = 1 + randInt(daysInMonth);
+
+    // 第 17 位决定性别：奇男偶女
+    let male;
+    if (gender === "male") male = true;
+    else if (gender === "female") male = false;
+    else male = randInt(2) === 1;
+
+    const seq3 = pad2(randInt(100)) + String(male ? (randInt(5) * 2 + 1) : (randInt(5) * 2));
+    const first17 = area + year + pad2(month) + pad2(day) + seq3;
+    return {
+      id: first17 + idCheckCode(first17),
+      year, month, day, male, area
+    };
+  }
+
+  function ageOf(y, m, d){
+    const now = new Date();
+    let a = now.getFullYear() - y;
+    const md = (now.getMonth() + 1) - m;
+    if (md < 0 || (md === 0 && now.getDate() < d)) a--;
+    return a;
+  }
+
+  function renderList(container, items, tagEl, copyAllBtn){
+    container.innerHTML = "";
+    if (!items.length){
+      container.innerHTML = '<div class="empty"><b>还没有生成</b>点击左侧按钮，一次最多 20 条</div>';
+      tagEl.textContent = "0";
+      copyAllBtn.disabled = true;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    items.forEach((it, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.title = "点击复制";
+      row.innerHTML =
+        '<span class="idx">' + pad2(i + 1) + '</span>' +
+        '<span class="val">' + it.value + '</span>' +
+        '<span class="meta">' + (it.ok ? '<i class="dot"></i>' : '') + it.meta + '</span>' +
+        '<button class="cp" type="button">复制</button>';
+      row.addEventListener("click", async () => {
+        const ok = await copyText(it.value);
+        toast(ok ? "已复制 " + it.value : "复制失败，请手动选中");
+      });
+      frag.appendChild(row);
+    });
+    container.appendChild(frag);
+    tagEl.textContent = String(items.length);
+    copyAllBtn.disabled = false;
+  }
+
+  const idState = [];
+  $("#idGen").addEventListener("click", () => {
+    let yFrom = parseInt($("#idYearFrom").value, 10);
+    let yTo = parseInt($("#idYearTo").value, 10);
+    if (isNaN(yFrom)) yFrom = 1960;
+    if (isNaN(yTo)) yTo = 2006;
+    if (yFrom > yTo) { const t = yFrom; yFrom = yTo; yTo = t; }
+    yFrom = Math.max(1900, Math.min(2025, yFrom));
+    yTo = Math.max(1900, Math.min(2025, yTo));
+    $("#idYearFrom").value = yFrom;
+    $("#idYearTo").value = yTo;
+
+    const region = $("#idRegion").value;
+    const gender = $("#idGender").value;
+    const n = parseInt($("#idCount").value, 10) || 1;
+
+    idState.length = 0;
+    for (let i = 0; i < n; i++){
+      const r = genID(region, yFrom, yTo, gender);
+      idState.push({
+        value: r.id,
+        ok: idVerify(r.id),
+        meta: (r.male ? "男" : "女") + " · " + ageOf(r.year, r.month, r.day) + " 岁"
+      });
+    }
+    renderList($("#idList"), idState, $("#idCountTag"), $("#idCopyAll"));
+  });
+
+  $("#idCopyAll").addEventListener("click", async () => {
+    const text = idState.map(x => x.value).join("\n");
+    toast(await copyText(text) ? "已复制 " + idState.length + " 条" : "复制失败");
+  });
+
+  /* ============================================================
+     02 统一社会信用代码  GB 32100-2015
+     ============================================================ */
+  const USCC_CHARS = "0123456789ABCDEFGHJKLMNPQRTUWXY"; // 31 位，排除 I O S V Z
+  const USCC_W = [1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28];
+
+  function usccCheckCode(code17){
+    let sum = 0;
+    for (let i = 0; i < 17; i++){
+      sum += USCC_CHARS.indexOf(code17.charAt(i)) * USCC_W[i];
+    }
+    let c = 31 - (sum % 31);
+    if (c === 31) c = 0;
+    return USCC_CHARS.charAt(c);
+  }
+  function usccVerify(code){
+    if (!/^[0-9A-HJ-NP-RT-UW-Y]{18}$/.test(code)) return false;
+    return usccCheckCode(code.slice(0, 17)) === code.charAt(17);
+  }
+
+  function genUSCC(typePrefix, regionCode){
+    const area = regionCode || pick(REGIONS)[0];
+    let s = typePrefix + area;
+    for (let i = 0; i < 9; i++) s += USCC_CHARS.charAt(randInt(31));
+    return s + usccCheckCode(s);
+  }
+
+  const usccState = [];
+  $("#usccGen").addEventListener("click", () => {
+    const type = $("#usccType").value;
+    const region = $("#usccRegion").value;
+    const n = parseInt($("#usccCount").value, 10) || 1;
+    const typeName = $("#usccType").selectedOptions[0].textContent.split("·")[1].trim();
+
+    usccState.length = 0;
+    for (let i = 0; i < n; i++){
+      const code = genUSCC(type, region);
+      usccState.push({
+        value: code,
+        ok: usccVerify(code),
+        meta: typeName
+      });
+    }
+    renderList($("#usccList"), usccState, $("#usccCountTag"), $("#usccCopyAll"));
+  });
+
+  $("#usccCopyAll").addEventListener("click", async () => {
+    const text = usccState.map(x => x.value).join("\n");
+    toast(await copyText(text) ? "已复制 " + usccState.length + " 条" : "复制失败");
+  });
+
+  /* ============================================================
+     03 密码
+     ============================================================ */
+  const SET = {
+    upper:  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    lower:  "abcdefghijklmnopqrstuvwxyz",
+    digit:  "0123456789",
+    symbol: "!@#$%^&*()-_=+[]{}<>?,.:;~"
+  };
+  const AMBIG = "0OoIl1|`'\"~;,.";
+
+  function activeSets(){
+    const out = [];
+    if ($("#cUpper").checked)  out.push(SET.upper);
+    if ($("#cLower").checked)  out.push(SET.lower);
+    if ($("#cDigit").checked)  out.push(SET.digit);
+    if ($("#cSymbol").checked) out.push(SET.symbol);
+    return out;
+  }
+
+  function genPwd(len, sets, noAmb, each){
+    const clean = s => noAmb ? Array.from(s).filter(c => AMBIG.indexOf(c) === -1).join("") : s;
+    const bases = sets.map(clean).filter(s => s.length > 0);
+    if (!bases.length) return "";
+
+    const pool = bases.join("");
+    const chars = [];
+
+    if (each){
+      for (const b of bases){
+        if (chars.length >= len) break;
+        chars.push(b.charAt(randInt(b.length)));
+      }
+    }
+    while (chars.length < len) chars.push(pool.charAt(randInt(pool.length)));
+    return shuffle(chars).slice(0, len).join("");
+  }
+
+  /* 强度评估：熵 = 长度 × log2(字符池) */
+  function entropyOf(len, poolSize){
+    if (!poolSize) return 0;
+    return len * Math.log2(poolSize);
+  }
+  function humanTime(bits){
+    // 假设离线爆破 1e10 次/秒，期望尝试一半
+    const guesses = Math.pow(2, bits) / 2;
+    let sec = guesses / 1e10;
+    if (sec < 1) return "瞬间破解";
+    const units = [
+      [60, "秒"], [60, "分钟"], [24, "小时"], [365, "天"]
+    ];
+    let v = sec, i = 0;
+    while (i < units.length && v >= units[i][0]){ v /= units[i][0]; i++; }
+    if (i < units.length) return "约 " + (v < 10 ? v.toFixed(1) : Math.round(v)) + " " + units[i][1];
+    // 现在 v 单位是年
+    if (v < 1e4) return "约 " + Math.round(v).toLocaleString() + " 年";
+    if (v < 1e8) return "约 " + Math.round(v / 1e4).toLocaleString() + " 万年";
+    if (v < 1e12) return "约 " + Math.round(v / 1e8).toLocaleString() + " 亿年";
+    return "远超宇宙年龄";
+  }
+
+  function updateStrength(){
+    const len = parseInt($("#pwdLen").value, 10);
+    const sets = activeSets();
+    const noAmb = $("#cNoAmb").checked;
+    const clean = s => noAmb ? Array.from(s).filter(c => AMBIG.indexOf(c) === -1).length : s.length;
+    const poolSize = sets.reduce((a, s) => a + clean(s), 0);
+
+    const bits = entropyOf(len, poolSize);
+    const segs = document.querySelectorAll("#pwdBar i");
+    let level, color, filled;
+    if (poolSize === 0 || len < 6){ level = "未设置"; color = "#e6ebf2"; filled = 0; }
+    else if (bits < 40){ level = "弱"; color = "var(--bad)"; filled = 1; }
+    else if (bits < 60){ level = "一般"; color = "var(--warn)"; filled = 2; }
+    else if (bits < 80){ level = "强"; color = "var(--ok)"; filled = 3; }
+    else { level = "极强"; color = "var(--brand)"; filled = 4; }
+
+    segs.forEach((el, i) => {
+      el.style.background = i < filled ? color : "#e6ebf2";
+    });
+
+    $("#pwdLevel").textContent = level;
+    $("#pwdLevel").style.color = filled ? color : "var(--muted)";
+    $("#pwdBits").textContent = poolSize === 0
+      ? "请至少选择一种字符集"
+      : bits.toFixed(1) + " bit · " + humanTime(bits);
+
+    // 滑块填充
+    const range = $("#pwdLen");
+    const pct = ((range.value - range.min) / (range.max - range.min)) * 100;
+    range.style.setProperty("--fill", pct + "%");
+  }
+
+  const pwdState = [];
+
+  function doGenPwd(){
+    const len = parseInt($("#pwdLen").value, 10);
+    const sets = activeSets();
+    if (!sets.length){ toast("请至少选择一种字符集"); return; }
+    const noAmb = $("#cNoAmb").checked;
+    const each = $("#cEach").checked;
+    const n = parseInt($("#pwdCount").value, 10) || 1;
+
+    pwdState.length = 0;
+    for (let i = 0; i < n; i++){
+      const p = genPwd(len, sets, noAmb, each);
+      if (!p) continue;
+      pwdState.push({ value: p, ok: false, meta: len + " 位" });
+    }
+    renderList($("#pwdList"), pwdState, $("#pwdCountTag"), $("#pwdCopyAll"));
+  }
+
+  $("#pwdGen").addEventListener("click", doGenPwd);
+
+  $("#pwdCopyAll").addEventListener("click", async () => {
+    const text = pwdState.map(x => x.value).join("\n");
+    toast(await copyText(text) ? "已复制 " + pwdState.length + " 条" : "复制失败");
+  });
+
+  /* 滑块联动 */
+  const lenInput = $("#pwdLen");
+  const lenOut = $("#pwdLenOut");
+  function syncLen(){
+    lenOut.textContent = lenInput.value;
+    document.querySelectorAll("#pwdLenChips button").forEach(b => {
+      b.classList.toggle("on", b.dataset.len === lenInput.value);
+    });
+    updateStrength();
+  }
+  lenInput.addEventListener("input", syncLen);
+
+  document.querySelectorAll("#pwdLenChips button").forEach(b => {
+    b.addEventListener("click", () => {
+      lenInput.value = b.dataset.len;
+      syncLen();
+    });
+  });
+
+  ["#cUpper","#cLower","#cDigit","#cSymbol","#cNoAmb"].forEach(sel => {
+    $(sel).addEventListener("change", updateStrength);
+  });
+
+  /* ============================================================
+     标签切换
+     ============================================================ */
+  function activateTab(name){
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === name);
+    });
+    document.querySelectorAll(".panel").forEach(p => {
+      p.classList.toggle("active", p.id === "panel-" + name);
+    });
+    if (name === "pwd") updateStrength();
+  }
+
+  document.querySelectorAll(".tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activateTab(btn.dataset.tab);
+      history.replaceState(null, "", "#" + btn.dataset.tab);
+    });
+  });
+
+  /* ============================================================
+     初始化：直接出一批示例
+     ============================================================ */
+  updateStrength();
+  $("#idGen").click();
+  $("#usccGen").click();
+  $("#pwdGen").click();
+
+  const h = (location.hash || "").replace("#", "");
+  if (h === "uscc" || h === "pwd") activateTab(h);
+})();
+</script>
+</body>
+</html>
